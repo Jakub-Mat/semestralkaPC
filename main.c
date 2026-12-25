@@ -4,11 +4,9 @@
 
 #define MAX_BOARD_SIZE 26
 
-int main(int argc, char *argv[])
+static int get_board_size(int argc, char *argv[], int *size)
 {
-    char board[MAX_BOARD_SIZE][MAX_BOARD_SIZE];
-    int size = 8;
-
+    *size = 8;
     if (argc != 1) {
         char *end;
         long parsed_size;
@@ -24,11 +22,19 @@ int main(int argc, char *argv[])
             printf("Invalid board size!\n");
             return 2;
         }
-        size = (int)parsed_size;
+        *size = (int)parsed_size;
     }
 
-    for (int row = 0; row < size; row++) {
-        for (int column = 0; column < size; column++) {
+    return 0;
+}
+
+static void initialize_board(char board[MAX_BOARD_SIZE][MAX_BOARD_SIZE], int size)
+{
+    int row;
+    int column;
+
+    for (row = 0; row < size; row++) {
+        for (column = 0; column < size; column++) {
             board[row][column] = '.';
             if ((row + column) % 2 == 0) {
                 if (row < (size - 2) / 2) {
@@ -39,20 +45,41 @@ int main(int argc, char *argv[])
             }
         }
     }
+}
+
+static void print_board(char board[MAX_BOARD_SIZE][MAX_BOARD_SIZE], int size)
+{
+    int row;
+    int column;
 
     printf("   ");
-    for (int column = 0; column < size; column++) {
+    for (column = 0; column < size; column++) {
         printf("%c ", 'a' + column);
     }
     printf("\n");
 
-    for (int row = size - 1; row >= 0; row--) {
+    for (row = size - 1; row >= 0; row--) {
         printf("%2d ", row + 1);
-        for (int column = 0; column < size; column++) {
+        for (column = 0; column < size; column++) {
             printf("%c ", board[row][column]);
         }
         printf("\n");
     }
+}
+
+int main(int argc, char *argv[])
+{
+    char board[MAX_BOARD_SIZE][MAX_BOARD_SIZE];
+    int size;
+    int status;
+
+    status = get_board_size(argc, argv, &size);
+    if (status != 0) {
+        return status;
+    }
+
+    initialize_board(board, size);
+    print_board(board, size);
 
     return 0;
 }
