@@ -5,7 +5,7 @@
 
 #define INPUT_SIZE 256
 
-#include "desk.h"
+#include "board.h"
 #include "move.h"
 
 /* Načte velikost desky z argumentů programu. */
@@ -81,7 +81,7 @@ int main(int argc, char *argv[])
     while (1) {
         generate_moves(&state, &move_list);
         if (move_list.count == 0) {
-            printf("Game over!\n");
+            printf("%s wins!\n", state.player == 'w' ? "White" : "Black");
             break;
         }
 

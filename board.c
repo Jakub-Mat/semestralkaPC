@@ -1,20 +1,8 @@
-#ifndef DESK_H
-#define DESK_H
-
 #include <stdio.h>
 
-#define MAX_BOARD_SIZE 26
+#include "board.h"
 
-/* Uchovává desku, její velikost, hráče na tahu a počet tahů bez pokroku. */
-typedef struct {
-    char board[MAX_BOARD_SIZE][MAX_BOARD_SIZE];
-    int size;
-    char player;
-    int moves_without_progress;
-} GameState;
-
-/* Vyplní desku prázdnými poli a rozmístí počáteční kameny. */
-static void initialize_board(GameState *state)
+void initialize_board(GameState *state)
 {
     int row;
     int column;
@@ -35,8 +23,7 @@ static void initialize_board(GameState *state)
     }
 }
 
-/* Vypíše sloupce a řádky desky v orientaci pro hráče. */
-static void print_board(const GameState *state)
+void print_board(const GameState *state)
 {
     int row;
     int column;
@@ -55,5 +42,3 @@ static void print_board(const GameState *state)
         printf("\n");
     }
 }
-
-#endif
