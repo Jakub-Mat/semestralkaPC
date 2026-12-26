@@ -6,6 +6,12 @@
 #define MAX_BOARD_SIZE 26
 #define INPUT_SIZE 256
 
+typedef struct {
+    char board[MAX_BOARD_SIZE][MAX_BOARD_SIZE];
+    int size;
+    char player;
+} GameState;
+
 static int get_board_size(int argc, char *argv[], int *size)
 {
     *size = 8;
@@ -30,46 +36,46 @@ static int get_board_size(int argc, char *argv[], int *size)
     return 0;
 }
 
-static void initialize_board(char board[MAX_BOARD_SIZE][MAX_BOARD_SIZE], int size)
+static void initialize_board(GameState *state)
 {
     int row;
     int column;
 
-    for (row = 0; row < size; row++) {
-        for (column = 0; column < size; column++) {
-            board[row][column] = '.';
+    for (row = 0; row < state->size; row++) {
+        for (column = 0; column < state->size; column++) {
+            state->board[row][column] = '.';
             if ((row + column) % 2 == 0) {
-                if (row < (size - 2) / 2) {
-                    board[row][column] = 'w';
-                } else if (row >= size - (size - 2) / 2) {
-                    board[row][column] = 'b';
+                if (row < (state->size - 2) / 2) {
+                    state->board[row][column] = 'w';
+                } else if (row >= state->size - (state->size - 2) / 2) {
+                    state->board[row][column] = 'b';
                 }
             }
         }
     }
 }
 
-static void print_board(char board[MAX_BOARD_SIZE][MAX_BOARD_SIZE], int size)
+static void print_board(const GameState *state)
 {
     int row;
     int column;
 
     printf("   ");
-    for (column = 0; column < size; column++) {
+    for (column = 0; column < state->size; column++) {
         printf("%c ", 'a' + column);
     }
     printf("\n");
 
-    for (row = size - 1; row >= 0; row--) {
+    for (row = state->size - 1; row >= 0; row--) {
         printf("%2d ", row + 1);
-        for (column = 0; column < size; column++) {
-            printf("%c ", board[row][column]);
+        for (column = 0; column < state->size; column++) {
+            printf("%c ", state->board[row][column]);
         }
         printf("\n");
     }
 }
 
-static int parse_move(const char *move, int size,
+static int parse_move(const char *move, const GameState *state,
                       int *from_row, int *from_column,
                       int *to_row, int *to_column)
 {
@@ -87,7 +93,7 @@ static int parse_move(const char *move, int size,
     }
 
     row = strtol(position, &end, 10);
-    if (*end != '-' || row < 1 || row > size) {
+    if (*end != '-' || row < 1 || row > state->size) {
         return 0;
     }
     *from_column = move[0] - 'a';
@@ -103,7 +109,7 @@ static int parse_move(const char *move, int size,
     }
 
     row = strtol(position, &end, 10);
-    if (*end != '\0' || row < 1 || row > size) {
+    if (*end != '\0' || row < 1 || row > state->size) {
         return 0;
     }
     *to_column = position[-1] - 'a';
@@ -112,26 +118,25 @@ static int parse_move(const char *move, int size,
     return 1;
 }
 
-static int is_valid_move(char board[MAX_BOARD_SIZE][MAX_BOARD_SIZE],
-                         int size, char player,
+static int is_valid_move(const GameState *state,
                          int from_row, int from_column,
                          int to_row, int to_column)
 {
     int row_difference;
 
-    if (from_row < 0 || from_row >= size ||
-        from_column < 0 || from_column >= size ||
-        to_row < 0 || to_row >= size ||
-        to_column < 0 || to_column >= size) {
+    if (from_row < 0 || from_row >= state->size ||
+        from_column < 0 || from_column >= state->size ||
+        to_row < 0 || to_row >= state->size ||
+        to_column < 0 || to_column >= state->size) {
         return 0;
     }
 
-    if (board[from_row][from_column] != player ||
-        board[to_row][to_column] != '.') {
+    if (state->board[from_row][from_column] != state->player ||
+        state->board[to_row][to_column] != '.') {
         return 0;
     }
 
-    row_difference = player == 'w' ? 1 : -1;
+    row_difference = state->player == 'w' ? 1 : -1;
     if (to_row != from_row + row_difference ||
         (to_column != from_column + 1 &&
          to_column != from_column - 1)) {
@@ -143,28 +148,26 @@ static int is_valid_move(char board[MAX_BOARD_SIZE][MAX_BOARD_SIZE],
 
 int main(int argc, char *argv[])
 {
-    char board[MAX_BOARD_SIZE][MAX_BOARD_SIZE];
+    GameState state;
     char input[INPUT_SIZE];
-    int size;
     int status;
-    char player;
     int from_row;
     int from_column;
     int to_row;
     int to_column;
     int index;
 
-    status = get_board_size(argc, argv, &size);
+    status = get_board_size(argc, argv, &state.size);
     if (status != 0) {
         return status;
     }
 
-    initialize_board(board, size);
-    print_board(board, size);
+    state.player = 'w';
+    initialize_board(&state);
+    print_board(&state);
 
-    player = 'w';
     while (1) {
-        printf("%s to move:\n", player == 'w' ? "White" : "Black");
+        printf("%s to move:\n", state.player == 'w' ? "White" : "Black");
 
         if (fgets(input, INPUT_SIZE, stdin) == NULL) {
             break;
@@ -179,19 +182,19 @@ int main(int argc, char *argv[])
             return EXIT_SUCCESS;
         }
 
-        if (!parse_move(input, size, &from_row, &from_column,
+        if (!parse_move(input, &state, &from_row, &from_column,
                         &to_row, &to_column) ||
-            !is_valid_move(board, size, player,
-                           from_row, from_column, to_row, to_column)) {
+            !is_valid_move(&state, from_row, from_column,
+                           to_row, to_column)) {
             printf("Invalid move!\n");
             continue;
         }
 
-        board[to_row][to_column] = player;
-        board[from_row][from_column] = '.';
-        print_board(board, size);
+        state.board[to_row][to_column] = state.player;
+        state.board[from_row][from_column] = '.';
+        print_board(&state);
 
-        player = player == 'w' ? 'b' : 'w';
+        state.player = state.player == 'w' ? 'b' : 'w';
     }
 
     return 0;
