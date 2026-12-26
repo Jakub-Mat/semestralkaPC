@@ -5,11 +5,12 @@
 
 #define MAX_BOARD_SIZE 26
 
-/* Uchovává desku, její velikost a hráče na tahu. */
+/* Uchovává desku, její velikost, hráče na tahu a počet tahů bez pokroku. */
 typedef struct {
     char board[MAX_BOARD_SIZE][MAX_BOARD_SIZE];
     int size;
     char player;
+    int moves_without_progress;
 } GameState;
 
 /* Vyplní desku prázdnými poli a rozmístí počáteční kameny. */
@@ -17,6 +18,8 @@ static void initialize_board(GameState *state)
 {
     int row;
     int column;
+
+    state->moves_without_progress = 0;
 
     for (row = 0; row < state->size; row++) {
         for (column = 0; column < state->size; column++) {

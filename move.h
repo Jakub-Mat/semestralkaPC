@@ -173,6 +173,7 @@ static void make_move(GameState *state, const Move *move)
 {
     state->board[move->to_row][move->to_column] = state->player;
     state->board[move->from_row][move->from_column] = '.';
+    state->moves_without_progress++;
 }
 
 #endif
