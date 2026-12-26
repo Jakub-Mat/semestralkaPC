@@ -59,12 +59,10 @@ static int read_input_line(char input[INPUT_SIZE])
 int main(int argc, char *argv[])
 {
     GameState state;
+    MoveList move_list;
+    Move move;
     char input[INPUT_SIZE];
     int status;
-    int from_row;
-    int from_column;
-    int to_row;
-    int to_column;
     int index;
     int input_status;
 
@@ -81,6 +79,12 @@ int main(int argc, char *argv[])
 
     /* Čte a zpracovává tahy až do konce vstupu nebo příkazu quit. */
     while (1) {
+        generate_moves(&state, &move_list);
+        if (move_list.count == 0) {
+            printf("Game over!\n");
+            break;
+        }
+
         printf("%s to move:\n", state.player == 'w' ? "White" : "Black");
 
         input_status = read_input_line(input);
@@ -102,16 +106,14 @@ int main(int argc, char *argv[])
         }
 
         /* Rozparsuje a ověří tah; při úspěchu jej provede. */
-        if (!parse_move(input, &state, &from_row, &from_column,
-                        &to_row, &to_column) ||
-            !is_valid_move(&state, from_row, from_column,
-                           to_row, to_column)) {
+        if (!parse_move(input, &state, &move) ||
+            !move_list_contains(&move_list, &move)) {
             printf("Invalid move!\n");
             continue;
         }
 
         /* Vypíše desku po tahu a předá tah druhému hráči. */
-        make_move(&state, from_row, from_column, to_row, to_column);
+        make_move(&state, &move);
         print_board(&state);
 
         state.player = state.player == 'w' ? 'b' : 'w';
