@@ -2,6 +2,7 @@
 
 #include "move.h"
 
+/* Převede textový zápis tahu na souřadnice polí. */
 int parse_move(const char *move, const GameState *state, Move *parsed_move)
 {
     const char *position;
@@ -43,6 +44,7 @@ int parse_move(const char *move, const GameState *state, Move *parsed_move)
     return 1;
 }
 
+/* Vrátí hráče, kterému kámen patří, nebo prázdnou hodnotu. */
 static char get_piece_owner(char piece)
 {
     if (piece == 'w' || piece == 'W') {
@@ -55,6 +57,7 @@ static char get_piece_owner(char piece)
     return '\0';
 }
 
+/* Ověří běžný tah o jedno pole šikmo vpřed. */
 static int is_valid_move(const GameState *state,
                          int from_row, int from_column,
                          int to_row, int to_column)
@@ -83,7 +86,46 @@ static int is_valid_move(const GameState *state,
     return 1;
 }
 
-void generate_moves(const GameState *state, MoveList *move_list)
+/* Ověří skok přes soupeřův kámen na prázdné pole. */
+static int is_valid_capture(const GameState *state,
+                            int from_row, int from_column,
+                            int to_row, int to_column)
+{
+    int row_difference;
+    int middle_row;
+    int middle_column;
+
+    if (from_row < 0 || from_row >= state->size ||
+        from_column < 0 || from_column >= state->size ||
+        to_row < 0 || to_row >= state->size ||
+        to_column < 0 || to_column >= state->size) {
+        return 0;
+    }
+
+    row_difference = state->player == 'w' ? 2 : -2;
+    if (to_row != from_row + row_difference ||
+        (to_column != from_column + 2 &&
+         to_column != from_column - 2)) {
+        return 0;
+    }
+
+    middle_row = (from_row + to_row) / 2;
+    middle_column = (from_column + to_column) / 2;
+    if (get_piece_owner(state->board[from_row][from_column]) != state->player ||
+        get_piece_owner(state->board[middle_row][middle_column]) == '\0' ||
+        get_piece_owner(state->board[middle_row][middle_column]) ==
+            state->player ||
+        state->board[to_row][to_column] != '.') {
+        return 0;
+    }
+
+    return 1;
+}
+
+/* Projde kameny v pořadí hráče a přidá tahy dané délky. */
+static void generate_moves_at_distance(const GameState *state,
+                                      MoveList *move_list,
+                                      int distance, int captures_only)
 {
     int row;
     int column;
@@ -103,13 +145,20 @@ void generate_moves(const GameState *state, MoveList *move_list)
         column_step = state->player == 'w' ? 1 : -1;
 
         while (column >= 0 && column < state->size) {
-            target_row = row + (state->player == 'w' ? 1 : -1);
-            target_column = column + (state->player == 'w' ? -1 : 1);
-            target_column_step = state->player == 'w' ? 2 : -2;
+            target_row = row +
+                (state->player == 'w' ? distance : -distance);
+            target_column = column +
+                (state->player == 'w' ? -distance : distance);
+            target_column_step = state->player == 'w' ?
+                2 * distance : -2 * distance;
 
             for (target_index = 0; target_index < 2; target_index++) {
-                if (is_valid_move(state, row, column,
-                                  target_row, target_column)) {
+                if ((captures_only &&
+                     is_valid_capture(state, row, column,
+                                      target_row, target_column)) ||
+                    (!captures_only &&
+                     is_valid_move(state, row, column,
+                                   target_row, target_column))) {
                     move_list->moves[move_list->count].from_row = row;
                     move_list->moves[move_list->count].from_column = column;
                     move_list->moves[move_list->count].to_row = target_row;
@@ -127,6 +176,18 @@ void generate_moves(const GameState *state, MoveList *move_list)
     }
 }
 
+/* Vynutí braní; běžné tahy hledá jen tehdy, když braní není. */
+void generate_moves(const GameState *state, MoveList *move_list)
+{
+    move_list->count = 0;
+    generate_moves_at_distance(state, move_list, 2, 1);
+
+    if (move_list->count == 0) {
+        generate_moves_at_distance(state, move_list, 1, 0);
+    }
+}
+
+/* Porovná zadaný tah se všemi tahy v seznamu. */
 int move_list_contains(const MoveList *move_list, const Move *move)
 {
     int index;
@@ -143,10 +204,24 @@ int move_list_contains(const MoveList *move_list, const Move *move)
     return 0;
 }
 
+/* Provede tah; při braní odstraní přeskočený kámen a resetuje počítadlo. */
 void make_move(GameState *state, const Move *move)
 {
+    int row_difference;
+    int middle_row;
+    int middle_column;
+
+    row_difference = move->to_row - move->from_row;
     state->board[move->to_row][move->to_column] =
         state->board[move->from_row][move->from_column];
     state->board[move->from_row][move->from_column] = '.';
-    state->moves_without_progress++;
+
+    if (row_difference == 2 || row_difference == -2) {
+        middle_row = (move->from_row + move->to_row) / 2;
+        middle_column = (move->from_column + move->to_column) / 2;
+        state->board[middle_row][middle_column] = '.';
+        state->moves_without_progress = 0;
+    } else {
+        state->moves_without_progress++;
+    }
 }

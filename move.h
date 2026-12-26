@@ -20,12 +20,12 @@ typedef struct {
 } MoveList;
 
 /* Převede zápis tahu na indexy řádků a sloupců desky. */
-/* Vygeneruje povolené tahy v určeném pořadí pro aktuálního hráče. */
-/* Zjistí, zda se zadaný tah nachází v seznamu povolených tahů. */
-/* Přesune kámen na cílové pole a uvolní jeho původní pole. */
 int parse_move(const char *move, const GameState *state, Move *parsed_move);
+/* Vygeneruje povolené tahy v určeném pořadí pro aktuálního hráče. */
 void generate_moves(const GameState *state, MoveList *move_list);
+/* Zjistí, zda se zadaný tah nachází v seznamu povolených tahů. */
 int move_list_contains(const MoveList *move_list, const Move *move);
+/* Přesune kámen na cílové pole a uvolní jeho původní pole. */
 void make_move(GameState *state, const Move *move);
 
 #endif
