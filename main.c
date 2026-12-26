@@ -3,15 +3,12 @@
 #include <string.h>
 #include <ctype.h>
 
-#define MAX_BOARD_SIZE 26
 #define INPUT_SIZE 256
 
-typedef struct {
-    char board[MAX_BOARD_SIZE][MAX_BOARD_SIZE];
-    int size;
-    char player;
-} GameState;
+#include "desk.h"
+#include "move.h"
 
+/* Načte velikost desky z argumentů programu. */
 static int get_board_size(int argc, char *argv[], int *size)
 {
     *size = 8;
@@ -36,113 +33,26 @@ static int get_board_size(int argc, char *argv[], int *size)
     return 0;
 }
 
-static void initialize_board(GameState *state)
+/* Načte celý řádek a zahodí jeho zbytek, pokud je příliš dlouhý. */
+static int read_input_line(char input[INPUT_SIZE])
 {
-    int row;
-    int column;
+    int character;
 
-    for (row = 0; row < state->size; row++) {
-        for (column = 0; column < state->size; column++) {
-            state->board[row][column] = '.';
-            if ((row + column) % 2 == 0) {
-                if (row < (state->size - 2) / 2) {
-                    state->board[row][column] = 'w';
-                } else if (row >= state->size - (state->size - 2) / 2) {
-                    state->board[row][column] = 'b';
-                }
+    if (fgets(input, INPUT_SIZE, stdin) == NULL) {
+        return 0;
+    }
+
+    if (strchr(input, '\n') == NULL) {
+        character = getchar();
+        if (character != EOF && character != '\n') {
+            while (character != '\n' && character != EOF) {
+                character = getchar();
             }
+            return -1;
         }
     }
-}
 
-static void print_board(const GameState *state)
-{
-    int row;
-    int column;
-
-    printf("   ");
-    for (column = 0; column < state->size; column++) {
-        printf("%c ", 'a' + column);
-    }
-    printf("\n");
-
-    for (row = state->size - 1; row >= 0; row--) {
-        printf("%2d ", row + 1);
-        for (column = 0; column < state->size; column++) {
-            printf("%c ", state->board[row][column]);
-        }
-        printf("\n");
-    }
-}
-
-static int parse_move(const char *move, const GameState *state,
-                      int *from_row, int *from_column,
-                      int *to_row, int *to_column)
-{
-    const char *position;
-    char *end;
-    long row;
-
-    if (move == NULL || move[0] < 'a' || move[0] > 'z') {
-        return 0;
-    }
-
-    position = move + 1;
-    if (*position < '0' || *position > '9') {
-        return 0;
-    }
-
-    row = strtol(position, &end, 10);
-    if (*end != '-' || row < 1 || row > state->size) {
-        return 0;
-    }
-    *from_column = move[0] - 'a';
-    *from_row = (int)row - 1;
-
-    position = end + 1;
-    if (position[0] < 'a' || position[0] > 'z') {
-        return 0;
-    }
-    position++;
-    if (*position < '0' || *position > '9') {
-        return 0;
-    }
-
-    row = strtol(position, &end, 10);
-    if (*end != '\0' || row < 1 || row > state->size) {
-        return 0;
-    }
-    *to_column = position[-1] - 'a';
-    *to_row = (int)row - 1;
-
-    return 1;
-}
-
-static int is_valid_move(const GameState *state,
-                         int from_row, int from_column,
-                         int to_row, int to_column)
-{
-    int row_difference;
-
-    if (from_row < 0 || from_row >= state->size ||
-        from_column < 0 || from_column >= state->size ||
-        to_row < 0 || to_row >= state->size ||
-        to_column < 0 || to_column >= state->size) {
-        return 0;
-    }
-
-    if (state->board[from_row][from_column] != state->player ||
-        state->board[to_row][to_column] != '.') {
-        return 0;
-    }
-
-    row_difference = state->player == 'w' ? 1 : -1;
-    if (to_row != from_row + row_difference ||
-        (to_column != from_column + 1 &&
-         to_column != from_column - 1)) {
-        return 0;
-    }
-
+    input[strcspn(input, "\r\n")] = '\0';
     return 1;
 }
 
@@ -156,24 +66,33 @@ int main(int argc, char *argv[])
     int to_row;
     int to_column;
     int index;
+    int input_status;
 
+    /* Nastaví velikost desky podle argumentů. */
     status = get_board_size(argc, argv, &state.size);
     if (status != 0) {
         return status;
     }
 
+    /* Připraví počáteční stav hry. */
     state.player = 'w';
     initialize_board(&state);
     print_board(&state);
 
+    /* Čte a zpracovává tahy až do konce vstupu nebo příkazu quit. */
     while (1) {
         printf("%s to move:\n", state.player == 'w' ? "White" : "Black");
 
-        if (fgets(input, INPUT_SIZE, stdin) == NULL) {
+        input_status = read_input_line(input);
+        if (input_status == 0) {
             break;
         }
+        if (input_status < 0) {
+            printf("Invalid move!\n");
+            continue;
+        }
 
-        input[strcspn(input, "\r\n")] = '\0';
+        /* Sjednotí velikost písmen v zadaném příkazu. */
         for (index = 0; input[index] != '\0'; index++) {
             input[index] = (char)tolower((unsigned char)input[index]);
         }
@@ -182,6 +101,7 @@ int main(int argc, char *argv[])
             return EXIT_SUCCESS;
         }
 
+        /* Rozparsuje a ověří tah; při úspěchu jej provede. */
         if (!parse_move(input, &state, &from_row, &from_column,
                         &to_row, &to_column) ||
             !is_valid_move(&state, from_row, from_column,
@@ -190,8 +110,8 @@ int main(int argc, char *argv[])
             continue;
         }
 
-        state.board[to_row][to_column] = state.player;
-        state.board[from_row][from_column] = '.';
+        /* Vypíše desku po tahu a předá tah druhému hráči. */
+        make_move(&state, from_row, from_column, to_row, to_column);
         print_board(&state);
 
         state.player = state.player == 'w' ? 'b' : 'w';
