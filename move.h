@@ -25,6 +25,8 @@ int parse_move(const char *move, const GameState *state, Move *parsed_move);
 void generate_moves(const GameState *state, MoveList *move_list);
 /* Zjistí, zda se zadaný tah nachází v seznamu povolených tahů. */
 int move_list_contains(const MoveList *move_list, const Move *move);
+/* Zjistí, zda seznam obsahuje povinné braní. */
+int move_list_has_capture(const MoveList *move_list);
 /* Přesune kámen na cílové pole a uvolní jeho původní pole. */
 void make_move(GameState *state, const Move *move);
 

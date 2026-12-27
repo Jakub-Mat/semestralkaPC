@@ -204,6 +204,23 @@ int move_list_contains(const MoveList *move_list, const Move *move)
     return 0;
 }
 
+/* Rozpozná braní podle dvouřádkového skoku. */
+int move_list_has_capture(const MoveList *move_list)
+{
+    int index;
+    int row_difference;
+
+    for (index = 0; index < move_list->count; index++) {
+        row_difference = move_list->moves[index].to_row -
+            move_list->moves[index].from_row;
+        if (row_difference == 2 || row_difference == -2) {
+            return 1;
+        }
+    }
+
+    return 0;
+}
+
 /* Provede tah; při braní odstraní přeskočený kámen a resetuje počítadlo. */
 void make_move(GameState *state, const Move *move)
 {

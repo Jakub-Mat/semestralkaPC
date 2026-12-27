@@ -85,7 +85,10 @@ int main(int argc, char *argv[])
             break;
         }
 
-        printf("%s to move:\n", state.player == 'w' ? "White" : "Black");
+        printf("%s to move%s:\n",
+               state.player == 'w' ? "White" : "Black",
+               move_list_has_capture(&move_list) ?
+                   " (capture required)" : "");
 
         input_status = read_input_line(input);
         if (input_status == 0) {
