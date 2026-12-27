@@ -3,7 +3,8 @@
 
 #include "board.h"
 
-#define MAX_MOVE_COUNT (MAX_BOARD_SIZE * MAX_BOARD_SIZE * 2)
+#define MAX_MOVE_COUNT \
+    (MAX_BOARD_SIZE * MAX_BOARD_SIZE * 2 * (MAX_BOARD_SIZE - 1))
 
 /* Popisuje počáteční a cílové pole jednoho tahu. */
 typedef struct {
@@ -11,6 +12,7 @@ typedef struct {
     int from_column;
     int to_row;
     int to_column;
+    int is_capture;
 } Move;
 
 /* Uchovává všechny aktuálně povolené tahy. */
