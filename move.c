@@ -9,33 +9,39 @@ int parse_move(const char *move, const GameState *state, Move *parsed_move)
     char *end;
     long row;
 
-    if (move == NULL || move[0] < 'a' || move[0] > 'z') {
+    if (move == NULL || move[0] < 'a' || move[0] > 'z')
+    {
         return 0;
     }
 
     position = move + 1;
-    if (*position < '0' || *position > '9') {
+    if (*position < '0' || *position > '9')
+    {
         return 0;
     }
 
     row = strtol(position, &end, 10);
-    if (*end != '-' || row < 1 || row > state->size) {
+    if (*end != '-' || row < 1 || row > state->size)
+    {
         return 0;
     }
     parsed_move->from_column = move[0] - 'a';
     parsed_move->from_row = (int)row - 1;
 
     position = end + 1;
-    if (position[0] < 'a' || position[0] > 'z') {
+    if (position[0] < 'a' || position[0] > 'z')
+    {
         return 0;
     }
     position++;
-    if (*position < '0' || *position > '9') {
+    if (*position < '0' || *position > '9')
+    {
         return 0;
     }
 
     row = strtol(position, &end, 10);
-    if (*end != '\0' || row < 1 || row > state->size) {
+    if (*end != '\0' || row < 1 || row > state->size)
+    {
         return 0;
     }
     parsed_move->to_column = position[-1] - 'a';
@@ -49,10 +55,12 @@ int parse_move(const char *move, const GameState *state, Move *parsed_move)
 /* Vrátí hráče, kterému kámen patří, nebo prázdnou hodnotu. */
 static char get_piece_owner(char piece)
 {
-    if (piece == 'w' || piece == 'W') {
+    if (piece == 'w' || piece == 'W')
+    {
         return 'w';
     }
-    if (piece == 'b' || piece == 'B') {
+    if (piece == 'b' || piece == 'B')
+    {
         return 'b';
     }
 
@@ -69,19 +77,22 @@ static int is_valid_move(const GameState *state,
     if (from_row < 0 || from_row >= state->size ||
         from_column < 0 || from_column >= state->size ||
         to_row < 0 || to_row >= state->size ||
-        to_column < 0 || to_column >= state->size) {
+        to_column < 0 || to_column >= state->size)
+    {
         return 0;
     }
 
     if (state->board[from_row][from_column] != state->player ||
-        state->board[to_row][to_column] != '.') {
+        state->board[to_row][to_column] != '.')
+    {
         return 0;
     }
 
     row_difference = state->player == 'w' ? 1 : -1;
     if (to_row != from_row + row_difference ||
         (to_column != from_column + 1 &&
-         to_column != from_column - 1)) {
+         to_column != from_column - 1))
+    {
         return 0;
     }
 
@@ -100,14 +111,16 @@ static int is_valid_capture(const GameState *state,
     if (from_row < 0 || from_row >= state->size ||
         from_column < 0 || from_column >= state->size ||
         to_row < 0 || to_row >= state->size ||
-        to_column < 0 || to_column >= state->size) {
+        to_column < 0 || to_column >= state->size)
+    {
         return 0;
     }
 
     row_difference = state->player == 'w' ? 2 : -2;
     if (to_row != from_row + row_difference ||
         (to_column != from_column + 2 &&
-         to_column != from_column - 2)) {
+         to_column != from_column - 2))
+    {
         return 0;
     }
 
@@ -119,17 +132,19 @@ static int is_valid_capture(const GameState *state,
         get_piece_owner(state->board[middle_row][middle_column]) == '\0' ||
         get_piece_owner(state->board[middle_row][middle_column]) ==
             state->player ||
-        state->board[to_row][to_column] != '.') {
+        state->board[to_row][to_column] != '.')
+    {
         return 0;
     }
 
     return 1;
 }
 
-/* Ověří posun dámy po prázdné diagonále v libovolném směru. */
+/* Ověří tah nebo braní dámy po diagonále v libovolném směru. */
 static int is_valid_queen_move(const GameState *state,
                                int from_row, int from_column,
-                               int to_row, int to_column)
+                               int to_row, int to_column,
+                               int *is_capture)
 {
     int row_difference;
     int column_difference;
@@ -137,17 +152,21 @@ static int is_valid_queen_move(const GameState *state,
     int column_step;
     int row;
     int column;
+    int pieces_on_path;
+    char captured_owner;
     char queen;
 
     if (from_row < 0 || from_row >= state->size ||
         from_column < 0 || from_column >= state->size ||
         to_row < 0 || to_row >= state->size ||
-        to_column < 0 || to_column >= state->size) {
+        to_column < 0 || to_column >= state->size)
+    {
         return 0;
     }
 
     queen = state->player == 'w' ? 'W' : 'B';
-    if (state->board[from_row][from_column] != queen) {
+    if (state->board[from_row][from_column] != queen)
+    {
         return 0;
     }
 
@@ -156,28 +175,41 @@ static int is_valid_queen_move(const GameState *state,
     column_difference = to_column - from_column;
     if (row_difference == 0 ||
         (row_difference < 0 ? -row_difference : row_difference) !=
-        (column_difference < 0 ? -column_difference : column_difference)) {
+            (column_difference < 0 ? -column_difference : column_difference))
+    {
         return 0;
     }
-    if (state->board[to_row][to_column] != '.') {
+    if (state->board[to_row][to_column] != '.')
+    {
         return 0;
     }
 
-    /* Z cíle se musí stát prázdné pole a cesta k němu nesmí být blokovaná. */
+    /* Cílové pole musí být prázdné. */
     row_step = row_difference > 0 ? 1 : -1;
     column_step = column_difference > 0 ? 1 : -1;
     row = from_row + row_step;
     column = from_column + column_step;
-
-    /* Kontroluje každé mezilehlé pole; samotný cíl byl ověřen výše. */
-    while (row != to_row) {
-        if (state->board[row][column] != '.') {
-            return 0;
+    pieces_on_path = 0;
+    captured_owner = '\0';
+    while (row != to_row)
+    {
+        if (state->board[row][column] != '.')
+        {
+            pieces_on_path++;
+            captured_owner = get_piece_owner(state->board[row][column]);
         }
         row += row_step;
         column += column_step;
     }
 
+    if (pieces_on_path > 1 ||
+        (pieces_on_path == 1 &&
+         captured_owner != (state->player == 'w' ? 'b' : 'w')))
+    {
+        return 0;
+    }
+
+    *is_capture = pieces_on_path == 1;
     return 1;
 }
 
@@ -199,142 +231,173 @@ static void append_move(MoveList *move_list,
     move_list->count++;
 }
 
-/* Projde kameny v pořadí hráče a přidá tahy dané délky. */
-static void generate_moves_at_distance(const GameState *state,
-                                      MoveList *move_list,
-                                      int distance, int captures_only)
+/* Přidá možné tahy jednoho obyčejného kamene. */
+static void generate_man_moves(const GameState *state,
+                               MoveList *move_list,
+                               int row, int column)
 {
-    int row;
-    int column;
     int target_row;
     int target_column;
-    int row_step;
-    int column_step;
     int target_column_step;
     int target_index;
+    int distance;
+    int captures_only;
 
-    /* Zvolí pořadí procházení řádků podle toho, který hráč táhne. */
-    move_list->count = 0;
-    row = state->player == 'w' ? state->size - 1 : 0;
-    row_step = state->player == 'w' ? -1 : 1;
+    for (captures_only = 1; captures_only >= 0; captures_only--)
+    {
+        distance = captures_only ? 2 : 1;
+        target_row = row +
+                     (state->player == 'w' ? distance : -distance);
+        target_column = column +
+                        (state->player == 'w' ? -distance : distance);
+        target_column_step = state->player == 'w' ? 2 * distance : -2 * distance;
 
-    while (row >= 0 && row < state->size) {
-        column = state->player == 'w' ? 0 : state->size - 1;
-        column_step = state->player == 'w' ? 1 : -1;
-
-        while (column >= 0 && column < state->size) {
-            target_row = row +
-                (state->player == 'w' ? distance : -distance);
-            target_column = column +
-                (state->player == 'w' ? -distance : distance);
-            target_column_step = state->player == 'w' ?
-                2 * distance : -2 * distance;
-
-            /* Zkusí obě diagonální strany v pořadí daném hráčem. */
-            for (target_index = 0; target_index < 2; target_index++) {
-                if ((captures_only &&
-                     is_valid_capture(state, row, column,
-                                      target_row, target_column)) ||
-                    (!captures_only &&
-                     is_valid_move(state, row, column,
-                                   target_row, target_column))) {
-                    append_move(move_list, row, column,
-                                target_row, target_column, captures_only);
-                }
-                target_column += target_column_step;
+        /* Zkusí obě diagonální strany v pořadí daném hráčem. */
+        for (target_index = 0; target_index < 2; target_index++)
+        {
+            if ((captures_only &&
+                 is_valid_capture(state, row, column,
+                                  target_row, target_column)) ||
+                (!captures_only &&
+                 is_valid_move(state, row, column,
+                               target_row, target_column)))
+            {
+                append_move(move_list, row, column,
+                            target_row, target_column, captures_only);
             }
-
-            column += column_step;
+            target_column += target_column_step;
         }
-
-        row += row_step;
     }
 }
 
-/* Projde možné cílové řádky v pořadí hráče a hledá tahy jeho dam. */
-static void generate_queen_moves(const GameState *state, MoveList *move_list)
+/* Přidá možné tahy jedné dámy v pořadí cílových polí hráče. */
+static void generate_queen_moves(const GameState *state, MoveList *move_list,
+                                 int from_row, int from_column)
 {
-    int from_row;
-    int from_column;
     int to_row;
     int to_column;
     int distance;
     int row_step;
-    int from_column_step;
     int target_column_step;
     int target_index;
-    char queen;
 
-    /* Nastaví pořadí průchodu řádků i označení dámy hráče. */
-    queen = state->player == 'w' ? 'W' : 'B';
+    /* Nastaví pořadí průchodu cílových řádků podle hráče. */
     row_step = state->player == 'w' ? -1 : 1;
-
-    /* Vnější cyklus prochází řádky desky v pořadí hráče. */
-    from_row = state->player == 'w' ? state->size - 1 : 0;
-    while (from_row >= 0 && from_row < state->size) {
-        from_column = state->player == 'w' ? 0 : state->size - 1;
-        from_column_step = state->player == 'w' ? 1 : -1;
-
-        /* Prostřední cyklus najde vlastní dámy v aktuálním řádku. */
-        while (from_column >= 0 && from_column < state->size) {
-            if (state->board[from_row][from_column] == queen) {
-                /* Vnitřní cyklus zkouší cílové řádky v pořadí hráče. */
-                to_row = state->player == 'w' ?
-                    state->size - 1 : 0;
-                while (to_row >= 0 && to_row < state->size) {
-                    /* Rozdíl řádků určuje stejný posun po sloupcích. */
-                    distance = to_row - from_row;
-                    if (distance < 0) {
-                        distance = -distance;
-                    }
-
-                    if (distance > 0) {
-                        /* Bílý zkouší nejdřív vlevo, černý nejdřív vpravo. */
-                        target_column_step =
-                            state->player == 'w' ? -1 : 1;
-                        to_column =
-                            from_column + target_column_step * distance;
-
-                        /* Pro daný řádek ověří obě diagonální cílová pole. */
-                        for (target_index = 0;
-                             target_index < 2;
-                             target_index++) {
-                            if (is_valid_queen_move(state,
-                                                    from_row, from_column,
-                                                    to_row, to_column)) {
-                                append_move(move_list,
-                                            from_row, from_column,
-                                            to_row, to_column, 0);
-                            }
-                            target_column_step = -target_column_step;
-                            to_column =
-                                from_column + target_column_step * distance;
-                        }
-                    }
-
-                    to_row += row_step;
-                }
-            }
-
-            from_column += from_column_step;
+    to_row = state->player == 'w' ? state->size - 1 : 0;
+    while (to_row >= 0 && to_row < state->size)
+    {
+        distance = to_row - from_row;
+        if (distance < 0)
+        {
+            distance = -distance;
         }
 
-        from_row += row_step;
+        if (distance > 0)
+        {
+            /* Bílý zkouší nejdřív vlevo, černý nejdřív vpravo. */
+            target_column_step = state->player == 'w' ? -1 : 1;
+            to_column = from_column + target_column_step * distance;
+
+            /* Pro daný řádek ověří obě diagonální cílová pole. */
+            for (target_index = 0; target_index < 2; target_index++)
+            {
+                int is_capture;
+
+                if (is_valid_queen_move(state, from_row, from_column,
+                                        to_row, to_column, &is_capture))
+                {
+                    append_move(move_list, from_row, from_column,
+                                to_row, to_column, is_capture);
+                }
+                target_column_step = -target_column_step;
+                to_column = from_column + target_column_step * distance;
+            }
+        }
+
+        to_row += row_step;
     }
 }
 
-/* Vynutí braní; běžné tahy hledá jen tehdy, když braní není. */
+/* V jednom průchodu sesbírá tahy a následně uplatní prioritu braní. */
 void generate_moves(const GameState *state, MoveList *move_list)
 {
-    /* Nejdřív se hledají braní obyčejnými kameny. */
-    move_list->count = 0;
-    generate_moves_at_distance(state, move_list, 2, 1);
+    int row;
+    int column;
+    int row_step;
+    int column_step;
+    int index;
+    int original_count;
+    int kept_count;
+    int queen_captures;
+    int man_captures;
+    int keep_move;
+    char piece;
+    char queen;
 
-    if (move_list->count == 0) {
-        /* Bez braní se přidají běžné tahy kamenů i skluzové tahy dam. */
-        generate_moves_at_distance(state, move_list, 1, 0);
-        generate_queen_moves(state, move_list);
+    move_list->count = 0;
+    row = state->player == 'w' ? state->size - 1 : 0;
+    row_step = state->player == 'w' ? -1 : 1;
+    queen = state->player == 'w' ? 'W' : 'B';
+
+    while (row >= 0 && row < state->size)
+    {
+        column = state->player == 'w' ? 0 : state->size - 1;
+        column_step = state->player == 'w' ? 1 : -1;
+
+        while (column >= 0 && column < state->size)
+        {
+            piece = state->board[row][column];
+            if (piece == state->player)
+            {
+                generate_man_moves(state, move_list, row, column);
+            }
+            else if (piece == queen)
+            {
+                generate_queen_moves(state, move_list, row, column);
+            }
+            column += column_step;
+        }
+        row += row_step;
     }
+
+    original_count = move_list->count;
+    queen_captures = 0;
+    man_captures = 0;
+    for (index = 0; index < original_count; index++)
+    {
+        if (move_list->moves[index].is_capture)
+        {
+            piece = state->board[move_list->moves[index].from_row]
+                                [move_list->moves[index].from_column];
+            if (piece == queen)
+            {
+                queen_captures++;
+            }
+            else
+            {
+                man_captures++;
+            }
+        }
+    }
+
+    /* Stabilní kompakce zachová pořadí cílových polí v každé skupině. */
+    kept_count = 0;
+    index = 0;
+    while (index < original_count)
+    {
+        Move move;
+
+        move = move_list->moves[index];
+        piece = state->board[move.from_row][move.from_column];
+        keep_move = queen_captures > 0 ? (move.is_capture && piece == queen) : (man_captures > 0 ? move.is_capture : !move.is_capture);
+        if (keep_move)
+        {
+            move_list->moves[kept_count] = move;
+            kept_count++;
+        }
+        index++;
+    }
+    move_list->count = kept_count;
 }
 
 /* Porovná zadaný tah se všemi tahy v seznamu. */
@@ -342,11 +405,13 @@ int move_list_contains(const MoveList *move_list, const Move *move)
 {
     int index;
 
-    for (index = 0; index < move_list->count; index++) {
+    for (index = 0; index < move_list->count; index++)
+    {
         if (move_list->moves[index].from_row == move->from_row &&
             move_list->moves[index].from_column == move->from_column &&
             move_list->moves[index].to_row == move->to_row &&
-            move_list->moves[index].to_column == move->to_column) {
+            move_list->moves[index].to_column == move->to_column)
+        {
             return 1;
         }
     }
@@ -354,14 +419,16 @@ int move_list_contains(const MoveList *move_list, const Move *move)
     return 0;
 }
 
-/* Rozpozná braní podle dvouřádkového skoku. */
+/* Zjistí, zda je některý z tahů označen jako braní. */
 int move_list_has_capture(const MoveList *move_list)
 {
     int index;
 
     /* Příznak odliší braní od skluzu dámy, který může mít stejnou délku. */
-    for (index = 0; index < move_list->count; index++) {
-        if (move_list->moves[index].is_capture) {
+    for (index = 0; index < move_list->count; index++)
+    {
+        if (move_list->moves[index].is_capture)
+        {
             return 1;
         }
     }
@@ -369,11 +436,13 @@ int move_list_has_capture(const MoveList *move_list)
     return 0;
 }
 
-/* Provede tah; při braní odstraní přeskočený kámen a resetuje počítadlo. */
+/* Provede tah; odstraní všechny figury na trase a resetuje počítadlo. */
 void make_move(GameState *state, const Move *move)
 {
-    int middle_row;
-    int middle_column;
+    int row;
+    int column;
+    int row_step;
+    int column_step;
     int captured_piece;
     int promoted;
     char moving_piece;
@@ -381,37 +450,44 @@ void make_move(GameState *state, const Move *move)
     /* Zapamatuje značku figury, aby se při přesunu zachovala její hodnost. */
     moving_piece = state->board[move->from_row][move->from_column];
     captured_piece = 0;
-    if (move->to_row - move->from_row == 2 ||
-        move->to_row - move->from_row == -2) {
-        /* Skok o dvě řady je braním jen tehdy, když uprostřed něco stojí. */
-        middle_row = (move->from_row + move->to_row) / 2;
-        middle_column = (move->from_column + move->to_column) / 2;
-        captured_piece =
-            get_piece_owner(state->board[middle_row][middle_column]) != '\0';
+    row_step = move->to_row > move->from_row ? 1 : -1;
+    column_step = move->to_column > move->from_column ? 1 : -1;
+    row = move->from_row + row_step;
+    column = move->from_column + column_step;
+    while (row != move->to_row)
+    {
+        if (state->board[row][column] != '.')
+        {
+            state->board[row][column] = '.';
+            captured_piece = 1;
+        }
+        row += row_step;
+        column += column_step;
     }
 
     state->board[move->to_row][move->to_column] = moving_piece;
     state->board[move->from_row][move->from_column] = '.';
 
-    /* Odstraní přeskočenou figuru, pokud šlo o braní. */
-    if (captured_piece) {
-        state->board[middle_row][middle_column] = '.';
-    }
-
     /* Obyčejný kámen se mění v dámu po dosažení poslední řady. */
     promoted = 0;
-    if (moving_piece == 'w' && move->to_row == state->size - 1) {
+    if (moving_piece == 'w' && move->to_row == state->size - 1)
+    {
         state->board[move->to_row][move->to_column] = 'W';
         promoted = 1;
-    } else if (moving_piece == 'b' && move->to_row == 0) {
+    }
+    else if (moving_piece == 'b' && move->to_row == 0)
+    {
         state->board[move->to_row][move->to_column] = 'B';
         promoted = 1;
     }
 
     /* Braní i proměna jsou pokrokem a vynulují počítadlo. */
-    if (captured_piece || promoted) {
+    if (captured_piece || promoted)
+    {
         state->moves_without_progress = 0;
-    } else {
+    }
+    else
+    {
         state->moves_without_progress++;
     }
 }
