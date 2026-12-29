@@ -184,7 +184,7 @@ static int is_valid_queen_move(const GameState *state,
         return 0;
     }
 
-    /* Cílové pole musí být prázdné. */
+    /* Počítáme kameny na cestě. */
     row_step = row_difference > 0 ? 1 : -1;
     column_step = column_difference > 0 ? 1 : -1;
     row = from_row + row_step;
@@ -389,7 +389,18 @@ void generate_moves(const GameState *state, MoveList *move_list)
 
         move = move_list->moves[index];
         piece = state->board[move.from_row][move.from_column];
-        keep_move = queen_captures > 0 ? (move.is_capture && piece == queen) : (man_captures > 0 ? move.is_capture : !move.is_capture);
+        if (queen_captures > 0)
+        {
+            keep_move = move.is_capture && piece == queen;
+        }
+        else if (man_captures > 0)
+        {
+            keep_move = move.is_capture;
+        }
+        else
+        {
+            keep_move = !move.is_capture;
+        }
         if (keep_move)
         {
             move_list->moves[kept_count] = move;

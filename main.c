@@ -5,33 +5,9 @@
 
 #define INPUT_SIZE 256
 
+#include "args.h"
 #include "board.h"
 #include "move.h"
-
-/* Načte velikost desky z argumentů programu. */
-static int get_board_size(int argc, char *argv[], int *size)
-{
-    *size = 8;
-    if (argc != 1) {
-        char *end;
-        long parsed_size;
-
-        if (argc != 3 || strcmp(argv[1], "-size") != 0) {
-            printf("Invalid board size!\n");
-            return 2;
-        }
-
-        parsed_size = strtol(argv[2], &end, 10);
-        if (*argv[2] == '\0' || *end != '\0' || parsed_size < 4 ||
-            parsed_size > MAX_BOARD_SIZE || parsed_size % 2 != 0) {
-            printf("Invalid board size!\n");
-            return 2;
-        }
-        *size = (int)parsed_size;
-    }
-
-    return 0;
-}
 
 /* Načte celý řádek a zahodí jeho zbytek, pokud je příliš dlouhý. */
 static int read_input_line(char input[INPUT_SIZE])
@@ -59,6 +35,7 @@ static int read_input_line(char input[INPUT_SIZE])
 int main(int argc, char *argv[])
 {
     GameState state;
+    GameParams params;
     MoveList move_list;
     Move move;
     char input[INPUT_SIZE];
@@ -66,11 +43,22 @@ int main(int argc, char *argv[])
     int index;
     int input_status;
 
-    /* Nastaví velikost desky podle argumentů. */
-    status = get_board_size(argc, argv, &state.size);
+    /* Načte parametry a vypíše odpovídající chybu při neplatném vstupu. */
+    status = parse_args(argc, argv, &params);
     if (status != 0) {
+        if (status == 1) {
+            printf("Invalid player description!\n");
+        } else if (status == 2) {
+            printf("Invalid board size!\n");
+        } else if (status == 3) {
+            printf("Invalid output file destination!\n");
+        } else if (status == 4) {
+            printf("Invalid input file!\n");
+        }
         return status;
     }
+
+    state.size = params.board_size;
 
     /* Připraví počáteční stav hry. */
     state.player = 'w';
@@ -82,6 +70,11 @@ int main(int argc, char *argv[])
         generate_moves(&state, &move_list);
         if (move_list.count == 0) {
             printf("%s wins!\n", state.player == 'w' ? "White" : "Black");
+            break;
+        }
+
+        if (state.moves_without_progress >= 2 * state.size * state.size) {
+            printf("Draw!\n");
             break;
         }
 
