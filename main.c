@@ -34,6 +34,20 @@ static int read_input_line(char input[INPUT_SIZE])
     return 1;
 }
 
+static void print_output_file_error(void)
+{
+    printf("Invalid output file destination!\n");
+}
+
+static int save_game_history(const History *history, const GameParams *params)
+{
+    if (!save_history(history, params)) {
+        print_output_file_error();
+        return 0;
+    }
+    return 1;
+}
+
 int main(int argc, char *argv[])
 {
     GameState state;
@@ -54,7 +68,7 @@ int main(int argc, char *argv[])
         } else if (status == 2) {
             printf("Invalid board size!\n");
         } else if (status == 3) {
-            printf("Invalid output file destination!\n");
+            print_output_file_error();
         } else if (status == 4) {
             printf("Invalid input file!\n");
         }
@@ -74,18 +88,16 @@ int main(int argc, char *argv[])
         generate_moves(&state, &move_list);
         if (move_list.count == 0) {
             printf("%s wins!\n", state.player == 'w' ? "White" : "Black");
-            if (params.out_file != NULL &&
-                !save_history(&history, params.out_file)) {
-                printf("Unable to save game history.\n");
+            if (params.out_file != NULL) {
+                save_game_history(&history, &params);
             }
             break;
         }
 
         if (state.moves_without_progress >= 2 * state.size * state.size) {
             printf("Draw!\n");
-            if (params.out_file != NULL &&
-                !save_history(&history, params.out_file)) {
-                printf("Unable to save game history.\n");
+            if (params.out_file != NULL) {
+                save_game_history(&history, &params);
             }
             break;
         }
@@ -114,10 +126,8 @@ int main(int argc, char *argv[])
         }
 
         if (strcmp(input, "save") == 0) {
-            if (save_history(&history, params.out_file)) {
+            if (save_game_history(&history, &params)) {
                 printf("Game history saved successfully.\n");
-            } else {
-                printf("Unable to save game history.\n");
             }
             continue;
         }
