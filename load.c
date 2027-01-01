@@ -8,6 +8,7 @@
 
 #define HEADER_LINE_SIZE 256
 
+/* Nastaví seznam řádků do prázdného stavu. */
 void input_lines_init(InputLines *input_lines)
 {
     input_lines->lines = NULL;
@@ -15,6 +16,7 @@ void input_lines_init(InputLines *input_lines)
     input_lines->capacity = 0;
 }
 
+/* Uvolní kopie řádků i pole ukazatelů a vynuluje seznam. */
 void input_lines_free(InputLines *input_lines)
 {
     size_t index;
@@ -26,6 +28,10 @@ void input_lines_free(InputLines *input_lines)
     input_lines_init(input_lines);
 }
 
+/*
+ * Zkopíruje jeden příkaz do seznamu, jehož kapacita se při zaplnění zdvojnásobí.
+ * Při přetečení nebo chybě alokace vrací 0.
+ */
 static int input_lines_add(InputLines *input_lines, const char *line)
 {
     char **new_lines;
@@ -69,6 +75,10 @@ static int input_lines_add(InputLines *input_lines, const char *line)
     return 1;
 }
 
+/*
+ * Ověří hlavičku hráče a získá jeho typ i hloubku přes společný parser
+ * parametrů příkazové řádky.
+ */
 static int parse_player_setting(char *line, const char *prefix,
                                 enum PlayerType *type, int *depth)
 {
@@ -93,6 +103,7 @@ static int parse_player_setting(char *line, const char *prefix,
     return 1;
 }
 
+/* Ověří velikost stejnými limity jako přepínač -size. */
 static int parse_size_setting(char *line, int *board_size)
 {
     char *end;
@@ -120,6 +131,11 @@ static int parse_size_setting(char *line, int *board_size)
     return 1;
 }
 
+/*
+ * Načte hlavičku před [game] a uloží následující neprázdné řádky do seznamu.
+ * Parametry se upraví až po úspěšném načtení; soubor se zavře před návratem,
+ * takže vstupní a výstupní cesta mohou být stejné.
+ */
 int load_game_file(const char *filename, GameParams *params,
                    InputLines *input_lines)
 {

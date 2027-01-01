@@ -2,6 +2,7 @@
 
 #include "history.h"
 
+/* Nastaví historii do prázdného stavu bez alokace paměti. */
 void history_init(History *history)
 {
     history->moves = NULL;
@@ -9,6 +10,10 @@ void history_init(History *history)
     history->capacity = 0;
 }
 
+/*
+ * Přidá tah a při zaplnění zdvojnásobí kapacitu. Při chybě nebo přetečení
+ * zůstane původní historie beze změny a funkce vrátí 0.
+ */
 int history_add_move(History *history, const Move *move)
 {
     Move *new_moves;
@@ -43,6 +48,7 @@ int history_add_move(History *history, const Move *move)
     return 1;
 }
 
+/* Uvolní pole tahů a vynuluje strukturu, aby šla znovu inicializovat. */
 void history_free(History *history)
 {
     free(history->moves);

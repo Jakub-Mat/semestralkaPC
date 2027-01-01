@@ -35,11 +35,13 @@ static int read_input_line(char input[INPUT_SIZE])
     return 1;
 }
 
+/* Centralizuje přesné znění chyby výstupního souboru. */
 static void print_output_file_error(void)
 {
     printf("Invalid output file destination!\n");
 }
 
+/* Uloží historii a při neúspěchu vypíše společnou chybu. */
 static int save_game_history(const History *history, const GameParams *params)
 {
     if (!save_history(history, params)) {

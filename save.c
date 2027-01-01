@@ -2,6 +2,7 @@
 
 #include "save.h"
 
+/* Zapíše řádek hlavičky pro hráče; hloubku připojí jen u minimaxu. */
 static int write_player(FILE *file, const char *name,
                         enum PlayerType type, int depth)
 {
@@ -14,6 +15,10 @@ static int write_player(FILE *file, const char *name,
     return 0;
 }
 
+/*
+ * Přepíše cílový soubor hlavičkou partie a jejími tahy. Vrací 1 jen tehdy,
+ * když se podaří všechny zápisy i zavření souboru.
+ */
 int save_history(const History *history, const GameParams *params)
 {
     FILE *file;
