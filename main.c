@@ -8,6 +8,7 @@
 #include "args.h"
 #include "board.h"
 #include "history.h"
+#include "load.h"
 #include "move.h"
 #include "save.h"
 
@@ -73,6 +74,12 @@ int main(int argc, char *argv[])
             printf("Invalid input file!\n");
         }
         return status;
+    }
+
+    if (params.in_file != NULL &&
+        !load_game_params(params.in_file, &params)) {
+        printf("Invalid input file!\n");
+        return 4;
     }
 
     history_init(&history);
