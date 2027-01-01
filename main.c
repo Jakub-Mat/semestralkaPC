@@ -55,11 +55,14 @@ int main(int argc, char *argv[])
     GameParams params;
     MoveList move_list;
     History history;
+    InputLines input_lines;
     Move move;
     char input[INPUT_SIZE];
     int status;
     int index;
     int input_status;
+    int from_file;
+    size_t input_line_index;
 
     /* Načte parametry a vypíše odpovídající chybu při neplatném vstupu. */
     status = parse_args(argc, argv, &params);
@@ -76,13 +79,16 @@ int main(int argc, char *argv[])
         return status;
     }
 
+    input_lines_init(&input_lines);
     if (params.in_file != NULL &&
-        !load_game_params(params.in_file, &params)) {
+        !load_game_file(params.in_file, &params, &input_lines)) {
         printf("Invalid input file!\n");
+        input_lines_free(&input_lines);
         return 4;
     }
 
     history_init(&history);
+    input_line_index = 0;
     state.size = params.board_size;
 
     /* Připraví počáteční stav hry. */
@@ -114,7 +120,15 @@ int main(int argc, char *argv[])
                move_list_has_capture(&move_list) ?
                    " (capture required)" : "");
 
-        input_status = read_input_line(input);
+        if (input_line_index < input_lines.count) {
+            strcpy(input, input_lines.lines[input_line_index]);
+            input_line_index++;
+            input_status = 1;
+            from_file = 1;
+        } else {
+            input_status = read_input_line(input);
+            from_file = 0;
+        }
         if (input_status == 0) {
             break;
         }
@@ -135,6 +149,9 @@ int main(int argc, char *argv[])
         if (strcmp(input, "save") == 0) {
             if (save_game_history(&history, &params)) {
                 printf("Game history saved successfully.\n");
+            } else if (from_file) {
+                status = 3;
+                break;
             }
             continue;
         }
@@ -143,6 +160,10 @@ int main(int argc, char *argv[])
         if (!parse_move(input, &state, &move) ||
             !move_list_contains(&move_list, &move)) {
             printf("Invalid move!\n");
+            if (from_file) {
+                status = 10;
+                break;
+            }
             continue;
         }
 
@@ -160,5 +181,6 @@ int main(int argc, char *argv[])
     }
 
     history_free(&history);
+    input_lines_free(&input_lines);
     return status;
 }
