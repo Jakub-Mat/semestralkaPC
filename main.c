@@ -7,6 +7,7 @@
 
 #include "args.h"
 #include "board.h"
+#include "history.h"
 #include "move.h"
 
 /* Načte celý řádek a zahodí jeho zbytek, pokud je příliš dlouhý. */
@@ -37,6 +38,7 @@ int main(int argc, char *argv[])
     GameState state;
     GameParams params;
     MoveList move_list;
+    History history;
     Move move;
     char input[INPUT_SIZE];
     int status;
@@ -58,6 +60,7 @@ int main(int argc, char *argv[])
         return status;
     }
 
+    history_init(&history);
     state.size = params.board_size;
 
     /* Připraví počáteční stav hry. */
@@ -98,7 +101,7 @@ int main(int argc, char *argv[])
         }
 
         if (strcmp(input, "quit") == 0) {
-            return EXIT_SUCCESS;
+            break;
         }
 
         /* Rozparsuje a ověří tah; při úspěchu jej provede. */
@@ -108,6 +111,12 @@ int main(int argc, char *argv[])
             continue;
         }
 
+        if (!history_add_move(&history, &move)) {
+            fprintf(stderr, "Unable to save move history.\n");
+            status = EXIT_FAILURE;
+            break;
+        }
+
         /* Vypíše desku po tahu a předá tah druhému hráči. */
         make_move(&state, &move);
         print_board(&state);
@@ -115,5 +124,6 @@ int main(int argc, char *argv[])
         state.player = state.player == 'w' ? 'b' : 'w';
     }
 
-    return 0;
+    history_free(&history);
+    return status;
 }
