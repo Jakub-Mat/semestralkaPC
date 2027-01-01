@@ -9,6 +9,7 @@
 #include "board.h"
 #include "history.h"
 #include "move.h"
+#include "save.h"
 
 /* Načte celý řádek a zahodí jeho zbytek, pokud je příliš dlouhý. */
 static int read_input_line(char input[INPUT_SIZE])
@@ -73,11 +74,19 @@ int main(int argc, char *argv[])
         generate_moves(&state, &move_list);
         if (move_list.count == 0) {
             printf("%s wins!\n", state.player == 'w' ? "White" : "Black");
+            if (params.out_file != NULL &&
+                !save_history(&history, params.out_file)) {
+                printf("Unable to save game history.\n");
+            }
             break;
         }
 
         if (state.moves_without_progress >= 2 * state.size * state.size) {
             printf("Draw!\n");
+            if (params.out_file != NULL &&
+                !save_history(&history, params.out_file)) {
+                printf("Unable to save game history.\n");
+            }
             break;
         }
 
@@ -102,6 +111,15 @@ int main(int argc, char *argv[])
 
         if (strcmp(input, "quit") == 0) {
             break;
+        }
+
+        if (strcmp(input, "save") == 0) {
+            if (save_history(&history, params.out_file)) {
+                printf("Game history saved successfully.\n");
+            } else {
+                printf("Unable to save game history.\n");
+            }
+            continue;
         }
 
         /* Rozparsuje a ověří tah; při úspěchu jej provede. */
