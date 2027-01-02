@@ -1,8 +1,21 @@
-CC = gcc
-CFLAGS = -ansi -pedantic -Wall -Wextra
+BIN = dama.exe
+OBJ = main.obj board.obj move.obj args.obj history.obj save.obj load.obj minimax.obj game.obj
 
-dama.exe: main.c board.c move.c args.c history.c save.c load.c minimax.c game.c board.h move.h args.h history.h save.h load.h minimax.h game.h
-	$(CC) $(CFLAGS) main.c board.c move.c args.c history.c save.c load.c minimax.c game.c -o dama.exe
+$(BIN): $(OBJ)
+	cl $(OBJ) /Fe$(BIN)
+
+.c.obj:
+	cl $< /c
+
+main.obj: args.h board.h game.h history.h load.h
+board.obj: board.h
+move.obj: move.h board.h
+args.obj: args.h board.h
+history.obj: history.h move.h board.h
+save.obj: save.h args.h history.h move.h board.h
+load.obj: load.h args.h board.h
+minimax.obj: minimax.h move.h board.h
+game.obj: game.h args.h board.h history.h load.h minimax.h move.h save.h
 
 clean:
-	del dama.exe
+	del $(BIN) $(OBJ)
