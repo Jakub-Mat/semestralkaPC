@@ -6,10 +6,12 @@
 static int write_player(FILE *file, const char *name,
                         enum PlayerType type, int depth)
 {
-    if (type == HUMAN) {
+    if (type == HUMAN)
+    {
         return fprintf(file, "[%s human]\n", name) >= 0;
     }
-    if (type == MINIMAX) {
+    if (type == MINIMAX)
+    {
         return fprintf(file, "[%s minimax,%d]\n", name, depth) >= 0;
     }
     return 0;
@@ -25,35 +27,42 @@ int save_history(const History *history, const GameParams *params)
     size_t index;
     int success;
 
-    if (history == NULL || params == NULL || params->out_file == NULL) {
+    if (history == NULL || params == NULL || params->out_file == NULL)
+    {
         return 0;
     }
 
     file = fopen(params->out_file, "w");
-    if (file == NULL) {
+    if (file == NULL)
+    {
         return 0;
     }
 
     success = write_player(file, "pw", params->typepw, params->depthpw);
-    if (success) {
+    if (success)
+    {
         success = write_player(file, "pb", params->typepb, params->depthpb);
     }
-    if (success) {
+    if (success)
+    {
         success = fprintf(file, "[size %d]\n[game]\n",
                           params->board_size) >= 0;
     }
 
-    for (index = 0; success && index < history->count; index++) {
+    for (index = 0; success && index < history->count; index++)
+    {
         if (fprintf(file, "%c%d-%c%d\n",
                     'a' + history->moves[index].from_column,
                     history->moves[index].from_row + 1,
                     'a' + history->moves[index].to_column,
-                    history->moves[index].to_row + 1) < 0) {
+                    history->moves[index].to_row + 1) < 0)
+        {
             success = 0;
         }
     }
 
-    if (fclose(file) != 0) {
+    if (fclose(file) != 0)
+    {
         success = 0;
     }
 

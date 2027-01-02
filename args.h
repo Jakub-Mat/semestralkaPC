@@ -33,7 +33,7 @@ int parse_args(int argc, char *argv[], GameParams *params);
  * 0 - HUMAN
  * 1 - MINIMAX
  * -1 - neplatný popis hráče
- * Pokud hloubka není zadána, nastaví se na 3. Hloubka minimaxu musí být kladné číslo >= 0.
+ * Pokud hloubka není zadána, nastaví se na 3. Hloubka minimaxu musí být nezáporné číslo >= 0.
  */
 int get_player_type(const char *type,int *depth);
 
