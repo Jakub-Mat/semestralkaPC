@@ -7,7 +7,8 @@
     (MAX_BOARD_SIZE * MAX_BOARD_SIZE * 2 * (MAX_BOARD_SIZE - 1))
 
 /* Popisuje počáteční a cílové pole jednoho tahu. */
-typedef struct {
+typedef struct
+{
     int from_row;
     int from_column;
     int to_row;
@@ -16,7 +17,8 @@ typedef struct {
 } Move;
 
 /* Uchovává všechny aktuálně povolené tahy. */
-typedef struct {
+typedef struct
+{
     Move moves[MAX_MOVE_COUNT];
     int count;
 } MoveList;

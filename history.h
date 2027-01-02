@@ -6,7 +6,8 @@
 #include "move.h"
 
 /* Uchovává dynamické pole všech provedených tahů. */
-typedef struct {
+typedef struct
+{
     Move *moves;
     size_t count;
     size_t capacity;

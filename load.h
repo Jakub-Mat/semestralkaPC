@@ -6,7 +6,8 @@
 #include "args.h"
 
 /* Dynamický seznam příkazových řádků načtených za značkou [game]. */
-typedef struct {
+typedef struct
+{
     char **lines;
     size_t count;
     size_t capacity;

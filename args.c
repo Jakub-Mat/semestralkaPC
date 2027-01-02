@@ -207,4 +207,3 @@ int parse_args(int argc, char *argv[], GameParams *params)
 
     return 0;
 }
-

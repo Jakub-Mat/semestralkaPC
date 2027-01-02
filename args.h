@@ -1,12 +1,14 @@
 #ifndef ARGS_H
 #define ARGS_H
 
-enum PlayerType {
+enum PlayerType
+{
     HUMAN,
     MINIMAX
 };
 
-typedef struct {
+typedef struct
+{
     enum PlayerType typepw;
     int is_pw_set;
     enum PlayerType typepb;
@@ -15,12 +17,12 @@ typedef struct {
     int depthpb;
     int board_size;
     int is_size_set;
-    const char * in_file;
-    const char * out_file;
+    const char *in_file;
+    const char *out_file;
 } GameParams;
 
 /** Zpracuje argumenty programu a načte parametry hry. Pokud se objeví chyba vrátí nenulový návratový kód.
- * Návratové kódy: 
+ * Návratové kódy:
  * 0 - vše v pořádku
  * 1 - popis hráče,
  * 2 - velikost
@@ -35,6 +37,6 @@ int parse_args(int argc, char *argv[], GameParams *params);
  * -1 - neplatný popis hráče
  * Pokud hloubka není zadána, nastaví se na 3. Hloubka minimaxu musí být nezáporné číslo >= 0.
  */
-int get_player_type(const char *type,int *depth);
+int get_player_type(const char *type, int *depth);
 
 #endif
